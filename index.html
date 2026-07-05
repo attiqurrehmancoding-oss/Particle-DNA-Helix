@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Particle DNA Helix</title>
+    <style>
+        /* Reset & Background Setup */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #050510;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 1000px; /* 3D Depth ke liye */
+        }
+        /* ==========================================
+           NEW: LOADING SCREEN CSS (Strictly Isolated)
+           ========================================== */
+        #loader-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050510; /* Solid background takia content hide rahe */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999; /* Hamesha top par rahega */
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        /* Sci-Fi Ring Spinner */
+        .biotech-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(0, 242, 254, 0.1);
+            border-radius: 50%;
+            border-top-color: #00f2fe;
+            border-bottom-color: #4facfe;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+        }
+
+        .loading-text {
+            color: #00f2fe;
+            margin-top: 20px;
+            font-family: sans-serif;
+            font-size: 12px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            text-shadow: 0 0 8px rgba(0, 242, 254, 0.5);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* Loader Removal Class */
+        .fade-out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* DNA Container */
+        .dna-container {
+            position: relative;
+            width: 200px;
+            height: 450px;
+            transform-style: preserve-3d;
+            animation: rotateDNA 12s linear infinite;
+        }
+
+        /* Base Strand Style (Common for all nodes) */
+        .node {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            top: var(--y);
+            transform-style: preserve-3d;
+        }
+
+        /* Connecting Bond (The line between two particles) */
+        .node::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.2), rgba(79, 172, 254, 0.6), rgba(0, 242, 254, 0.2));
+            transform: rotateY(calc(var(--r) * 1deg));
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+            transition: all 0.5s ease;
+        }
+
+        /* Glowing Particles (Dots at the ends) */
+        .node::after, .node::shadow-dot {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            top: -5px;
+            transition: all 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Left Particle (Strand A) */
+        .node-left {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00f2fe;
+            box-shadow: 0 0 15px #00f2fe, 0 0 30px #00f2fe;
+            left: 0;
+            top: -5px;
+            transform: translateZ(0) rotateY(calc(var(--r) * 1deg)) translateX(100px);
+            transition: transform 0.6s ease;
+        }
+
+        /* Right Particle (Strand B) */
+        .node-right {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4facfe;
+            box-shadow: 0 0 15px #4facfe, 0 0 30px #4facfe;
+            right: 0;
+            top: -5px;
+            transform: translateZ(0) rotateY(calc(var(--r) * 1deg)) translateX(-100px);
+            transition: transform 0.6s ease;
+        }
+
+        /* --- Math/Logic Integration via CSS Variables --- 
+           Har node ki vertical position (--y) aur rotation angle (--r) alag hai, 
+           jo milkar ek perfect sine/cosine wave spiral structure banati hain.
+        */
+        .node:nth-child(1)  { --y: 0px;   --r: 0; }
+        .node:nth-child(2)  { --y: 20px;  --r: 20; }
+        .node:nth-child(3)  { --y: 40px;  --r: 40; }
+        .node:nth-child(4)  { --y: 60px;  --r: 60; }
+        .node:nth-child(5)  { --y: 80px;  --r: 80; }
+        .node:nth-child(6)  { --y: 100px; --r: 100; }
+        .node:nth-child(7)  { --y: 120px; --r: 120; }
+        .node:nth-child(8)  { --y: 140px; --r: 140; }
+        .node:nth-child(9)  { --y: 160px; --r: 160; }
+        .node:nth-child(10) { --y: 180px; --r: 180; }
+        .node:nth-child(11) { --y: 200px; --r: 200; }
+        .node:nth-child(12) { --y: 220px; --r: 220; }
+        .node:nth-child(13) { --y: 240px; --r: 240; }
+        .node:nth-child(14) { --y: 260px; --r: 260; }
+        .node:nth-child(15) { --y: 280px; --r: 280; }
+        .node:nth-child(16) { --y: 300px; --r: 300; }
+        .node:nth-child(17) { --y: 320px; --r: 320; }
+        .node:nth-child(18) { --y: 340px; --r: 340; }
+        .node:nth-child(19) { --y: 360px; --r: 360; }
+        .node:nth-child(20) { --y: 380px; --r: 380; }
+        .node:nth-child(21) { --y: 400px; --r: 400; }
+        .node:nth-child(22) { --y: 420px; --r: 420; }
+
+        /* --- Pseudo-Magnetic Hover Effect (CSS Only) ---
+           Jab user DNA par hover karega, toh particles paths badal kar 
+           ek "scattered/attracted" feel denge.
+        */
+        .dna-container:hover .node-left {
+            transform: translateZ(50px) rotateY(calc(var(--r) * 1.5deg)) translateX(130px);
+            background: #ff007f;
+            box-shadow: 0 0 20px #ff007f, 0 0 40px #ff007f;
+        }
+
+        .dna-container:hover .node-right {
+            transform: translateZ(-50px) rotateY(calc(var(--r) * 1.5deg)) translateX(-130px);
+            background: #7928ca;
+            box-shadow: 0 0 20px #7928ca, 0 0 40px #7928ca;
+        }
+
+        .dna-container:hover .node::before {
+            opacity: 0.2; /* Bonds break hone ka effect */
+        }
+
+        /* 3D Continuous Rotation Animation */
+        @keyframes rotateDNA {
+            0% {
+                transform: rotateY(0deg) rotateX(15deg);
+            }
+            100% {
+                transform: rotateY(360deg) rotateX(15deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader-screen">
+        <div class="biotech-spinner"></div>
+        <div class="loading-text">Loading DNA Helix...</div>
+    </div>
+
+    <div class="dna-container">
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+        <div class="node"><div class="node-left"></div><div class="node-right"></div></div>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            document.getElementById('loader-screen').classList.add('fade-out');
+        }, 2000); // 2000ms = 2 seconds
+    </script>
+</body>
+</html>
